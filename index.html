@@ -134,6 +134,8 @@ h2{font:600 15px/1.1 var(--display);letter-spacing:.08em;text-transform:uppercas
 .gbox{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .gbox summary{cursor:pointer;font-weight:500}
 .gbox>*+*{margin-top:8px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}}
+:root[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}
 
 /* Leaflet 1.9.4 stylesheet, inlined */
 /* required styles */
@@ -1201,9 +1203,8 @@ function initMap() {
   map = L.map('map', {preferCanvas: true, minZoom: 2, maxZoom: LIVE ? 18 : 11, zoomControl: false, worldCopyJump: true}).setView([47.2, 9], phone ? 4 : 5);
   L.control.zoom({position: 'topright'}).addTo(map);
   if (LIVE) {
-    const dark = css('--sea') === '#10171a';
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/' + (dark ? 'dark_all' : 'rastertiles/voyager') + '/{z}/{x}/{y}{r}.png',
-      {attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains: 'abcd', maxZoom: 19}).addTo(map);
+    /* OpenStreetMap's own tiles. CARTO's free tiles now print an "API key required" stamp. */
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '&copy; OpenStreetMap contributors', maxZoom: 19}).addTo(map);
   } else {
     map.attributionControl.setPrefix(false).addAttribution('Borders: Natural Earth');
   }
