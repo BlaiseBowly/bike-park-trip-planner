@@ -1384,7 +1384,7 @@ function renderSpot() {
     h('button', {type: 'button', class: 'btn', text: 'End here', onclick: () => setEnd('to', s)}));
   const f = $('spot-facts'); f.hidden = !s.s26;
   if (s.s26) f.replaceChildren(...[h('dt', {text: '2026 season'}), h('dd', {text: s.s26}), h('dt', {text: 'Day pass 2026'}), h('dd', {text: s.p26}),
-    s.jl && h('dt', {text: 'Jump lines'}), s.jl && h('dd', {text: s.jl}), s.lift && h('dt', {text: 'Where to park'}), s.lift && h('dd', {text: s.lift}),
+    s.jl && h('dt', {text: 'Jump lines'}), s.jl && h('dd', {text: s.jl}), s.lift && h('dt', {text: 'Where to park'}), s.lift && h('dd', {text: s.lift}), s.pin && h('dt', {text: 'About this pin'}), s.pin && h('dd', {text: s.pin}),
     h('div', {class: 'src', text: 'From your route research of August 2026. Not checked again since. Confirm on the park\u2019s own site before you drive.'})].filter(Boolean));
   const n = $('spot-note'); n.hidden = !s.note; n.replaceChildren(...(s.note ? linkify(s.note) : []));
 }
