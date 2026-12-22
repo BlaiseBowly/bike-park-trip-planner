@@ -1020,25 +1020,17 @@ async function liveTrip(my) {
   if (legs.some(l => l.min >= 1e9)) throw new Error('no road between two of your points');
   const t = {pts, legs, direct: {min: T(S.from, S.to), km: D(S.from, S.to)}, detour: new Map(trip.detour), live: true, line: pts.map(p => [p.lat, p.lng]), road: false};
   trip = t; renderPlan(); paint();
-  /* Real road line first. Spots are then picked by distance to that line, not to the straight line. */
-  let samp = null;
+  /* Real road line first, so the map is right while the spots are measured. */
   try {
     const j = await getJson(OSRM + '/route/v1/driving/' + pts.map(p => p.lng.toFixed(5) + ',' + p.lat.toFixed(5)).join(';') + '?overview=full&geometries=geojson');
     if (my !== run) return;
-    if (j.code === 'Ok') {
-      t.line = j.routes[0].geometry.coordinates.map(c => [c[1], c[0]]); t.road = true;
-      const step = Math.max(1, Math.ceil(t.line.length / 400));
-      samp = t.line.filter((_, i) => i % step === 0).map(c => ({lat: c[0], lng: c[1]}));
-      paint();
-    }
-  } catch (e) { /* keep the straight line and check every spot */ }
-  const corridor = S.limit && samp ? Math.max(40, S.limit * 1.2) : Infinity;
+    if (j.code === 'Ok') { t.line = j.routes[0].geometry.coordinates.map(c => [c[1], c[0]]); t.road = true; paint(); }
+  } catch (e) { /* keep the straight line */ }
+  /* Every spot gets a real measurement. Filtering by distance to the route line was tested and dropped:
+     it lost spots that sit on an alternative road of almost the same length. Closest guesses go first. */
   const size = Math.max(10, 100 - pts.length);
-  const cand = SPOTS.filter(s => !S.stops.includes(s.id) && S.cats.includes(s.k) && (corridor === Infinity || samp.some(q => hav(q, s) <= corridor)))
-    .sort((a, b) => t.detour.get(a.id).min - t.detour.get(b.id).min).slice(0, size * 4);
-  /* a spot outside the corridor cannot be within the limit, so its rough guess is dropped */
-  const inCand = new Set(cand.map(s => s.id));
-  for (const s of SPOTS) if (!S.stops.includes(s.id) && !inCand.has(s.id) && corridor !== Infinity) t.detour.set(s.id, {min: null, km: null, live: true});
+  const cand = SPOTS.filter(s => !S.stops.includes(s.id) && S.cats.includes(s.k))
+    .sort((a, b) => t.detour.get(a.id).min - t.detour.get(b.id).min);
   const src = pts.map((_, i) => i);
   for (let off = 0; off < cand.length; off += size) {
     const chunk = cand.slice(off, off + size), P = pts.concat(chunk), dst = chunk.map((_, i) => pts.length + i);
