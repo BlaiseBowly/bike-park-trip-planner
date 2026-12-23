@@ -1204,7 +1204,10 @@ function initMap() {
   L.control.zoom({position: 'topright'}).addTo(map);
   if (LIVE) {
     /* OpenStreetMap's own tiles. CARTO's free tiles now print an "API key required" stamp. */
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '&copy; OpenStreetMap contributors', maxZoom: 19}).addTo(map);
+    // OpenStreetMap's own tile servers refuse requests that carry no referrer, and a page opened
+    // from a file on disk never sends one. So the file version uses Esri street tiles instead.
+    if (location.protocol === 'file:') L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {attribution: 'Tiles &copy; Esri and its data providers', maxZoom: 19, maxNativeZoom: 18}).addTo(map);
+    else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '&copy; OpenStreetMap contributors', maxZoom: 19}).addTo(map);
   } else {
     map.attributionControl.setPrefix(false).addAttribution('Borders: Natural Earth');
   }
