@@ -118,7 +118,7 @@ h2{font:600 15px/1.1 var(--display);letter-spacing:.08em;text-transform:uppercas
 .meta{display:flex;align-items:center;gap:8px;color:var(--muted);flex-wrap:wrap}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
 .facts dt{font:600 12px/1.5 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.facts dd{margin:0}
+.facts dd{margin:0;overflow-wrap:anywhere;min-width:0}
 .facts .src{grid-column:1/-1;color:var(--muted);font-size:12px}
 .note{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 .wx{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
@@ -1410,18 +1410,29 @@ function renderSpot() {
   const isStop = S.stops.includes(s.id), d = trip && trip.detour.get(s.id);
   $('spot-detour').textContent = !trip ? '' : isStop ? 'This is a stop on your drive.'
     : d && d.min != null ? (d.live ? 'Adds ' + fmtMin(d.min) + ' and ' + fmtKm(d.km) + ' to your drive.' : 'Adds roughly ' + fmtMin(Math.max(5, Math.round(d.min / 5) * 5)) + ' to your drive. This is a rough guess.') : 'No road route from your drive.';
-  $('spot-actions').replaceChildren(
+  $('spot-actions').replaceChildren(...[
     h('a', {class: 'btn primary', href: s.u, target: '_blank', rel: 'noopener', text: 'Open in Google Maps'}),
     h('a', {class: 'btn', target: '_blank', rel: 'noopener', text: 'Weather forecast',
       href: 'https://www.meteoblue.com/en/weather/week/' + Math.abs(s.lat).toFixed(3) + (s.lat >= 0 ? 'N' : 'S') + Math.abs(s.lng).toFixed(3) + (s.lng >= 0 ? 'E' : 'W')}),
     h('a', {class: 'btn', target: '_blank', rel: 'noopener', text: 'Navigate with Waze', href: 'https://waze.com/ul?ll=' + s.lat.toFixed(5) + '%2C' + s.lng.toFixed(5) + '&navigate=yes'}),
     trip && h('button', {type: 'button', class: 'btn', onclick: () => toggleStop(s.id), text: isStop ? 'Remove from drive' : 'Add to drive'}),
     h('button', {type: 'button', class: 'btn', text: 'Start here', onclick: () => setEnd('from', s)}),
-    h('button', {type: 'button', class: 'btn', text: 'End here', onclick: () => setEnd('to', s)}));
-  const f = $('spot-facts'); f.hidden = !s.s26;
-  if (s.s26) f.replaceChildren(...[h('dt', {text: '2026 season'}), h('dd', {text: s.s26}), h('dt', {text: 'Day pass 2026'}), h('dd', {text: s.p26}),
-    s.jl && h('dt', {text: 'Jump lines'}), s.jl && h('dd', {text: s.jl}), s.lift && h('dt', {text: 'Where to park'}), s.lift && h('dd', {text: s.lift}), s.pin && h('dt', {text: 'About this pin'}), s.pin && h('dd', {text: s.pin}),
-    h('div', {class: 'src', text: 'From your route research of August 2026. Not checked again since. Confirm on the park\u2019s own site before you drive.'})].filter(Boolean));
+    h('button', {type: 'button', class: 'btn', text: 'End here', onclick: () => setEnd('to', s)})].filter(Boolean));
+  const f = $('spot-facts'), x = s.f, kids = [];
+  const row = (label, value) => { if (value) kids.push(h('dt', {text: label}), h('dd', {}, ...(typeof value === 'string' ? linkify(value) : [value]))); };
+  const day = d => /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + 'T12:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'}) : d;
+  if (x) {
+    if (x.st && x.st !== 'runs in season') row('Status', x.st === 'unclear' ? 'Unclear. Check before you go.' : x.st === 'closed for good' ? 'Closed for good.' : x.st === 'not a bike park' ? 'Not a bike park.' : x.st);
+    const iso = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+    row('2026 season', iso(x.a) && iso(x.b) ? day(x.a) + ' to ' + day(x.b) : iso(x.a) ? 'From ' + day(x.a) + (x.b ? ', ' + x.b : '') : iso(x.b) ? (x.a ? x.a + ', until ' : 'Until ') + day(x.b) : x.a === x.b ? x.a : [x.a, x.b].filter(Boolean).join(', '));
+    row('Days and hours', x.h); row('Day ticket 2026', x.p); row('2027 season', x.s27); row('Day ticket 2027', x.p27);
+  }
+  row('Jump lines', s.jl); row('Where to park', s.lift);
+  if (x) { row('Good to know', x.nt); row('Park website', x.w); row('Source', x.src); }
+  row('About this pin', s.pin);
+  if (x) kids.push(h('div', {class: 'src', text: (x.v === 'could not verify' ? 'These facts could not be confirmed on the park\u2019s own pages.' : x.c === 'high' ? 'Read on the park\u2019s own pages.' : x.c === 'medium' ? 'Partly from third party pages, so less certain.' : 'Low confidence, not confirmed.')
+    + ' Checked on ' + day(x.d || '') + '. These are 2026 season facts. Use them as a guide and confirm before you drive.'}));
+  f.hidden = !kids.length; f.replaceChildren(...kids);
   const n = $('spot-note'); n.hidden = !s.note; n.replaceChildren(...(s.note ? linkify(s.note) : []));
 }
 async function loadWeather(s) {
