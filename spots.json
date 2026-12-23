@@ -361,5 +361,8 @@
 {"id": 1336, "n": "Allmend Trail", "cn": "Switzerland", "la": 47.34423, "lo": 8.51074, "k": "riding", "u": "https://www.google.com/maps/place/Allmend+Trail/data=!4m2!3m1!1s0x479009668858976d:0xe029bd1426cc3ad1"},
 {"id": 1337, "n": "Antennen Bike Trail", "cn": "Switzerland", "la": 47.3514, "lo": 8.49011, "k": "riding", "u": "https://www.google.com/maps/place/Antennen+Bike+Trail/data=!4m2!3m1!1s0x479009d8e4527c5d:0xa8c1644c6158f8f2"},
 {"id": 1338, "n": "Zugerberg trail", "cn": "Switzerland", "la": 47.1432, "lo": 8.5323, "k": "riding", "u": "https://www.google.com/maps/search/?api=1&query=47.1432,8.5323"},
-{"id": 1339, "n": "Mattenbach jumpline", "cn": "Switzerland", "la": 47.4874, "lo": 8.7395, "k": "riding", "u": "https://www.google.com/maps/search/?api=1&query=47.4874,8.7395"}
+{"id": 1339, "n": "Mattenbach jumpline", "cn": "Switzerland", "la": 47.4874, "lo": 8.7395, "k": "riding", "u": "https://www.google.com/maps/search/?api=1&query=47.4874,8.7395"},
+{"id": 1340, "n": "Skatepark de Beja", "cn": "Portugal", "la": 38.01976, "lo": -7.87613, "k": "skatepark", "u": "https://www.google.com/maps/place/Skatepark+de+Beja/data=!4m2!3m1!1s0xd1a730004e7c755:0x7070c974ad40d60f"},
+{"id": 1341, "n": "Paramounttrails", "cn": "Spain", "la": 41.62891, "lo": -4.84918, "k": "riding", "u": "https://www.google.com/maps/place/Paramounttrails/data=!4m2!3m1!1s0xd476f6447d1e78b:0xbb3d19882fbc0dcf"},
+{"id": 1342, "n": "Action Dirt jumps", "cn": "Portugal", "la": 38.01716, "lo": -7.87351, "k": "riding", "u": "https://www.google.com/maps/place/Action+Dirt+jumps/data=!4m2!3m1!1s0xd1a730074a5bf03:0xb0330894dd59e27e"}
 ]
