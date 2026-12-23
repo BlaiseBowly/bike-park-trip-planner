@@ -37,7 +37,7 @@
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:400 15px/1.4 var(--body);-webkit-text-size-adjust:100%}
-button,input{font:inherit;color:inherit}
+button,input,textarea{font:inherit;color:inherit}
 a{color:var(--accent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
@@ -63,7 +63,11 @@ a{color:var(--accent)}
 .field{position:relative}
 .field label{display:block;font:600 12px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
 .field input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:16px}
-.field input::placeholder{color:var(--muted)}
+.field input::placeholder,.field textarea::placeholder{color:var(--muted)}
+.field textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:16px;resize:vertical;display:block}
+.linkbtn{align-self:flex-start;border:0;background:transparent;color:var(--accent);padding:2px 0;cursor:pointer;font-weight:500;text-align:left}
+#sug-type button{flex:1}
+.pin{width:22px;height:22px;border-radius:50%;background:var(--accent);border:3px solid var(--surface);box-shadow:0 1px 5px rgba(0,0,0,.5)}
 .dd{position:absolute;z-index:1200;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:260px;overflow:auto}
 .dd li{padding:8px 10px;border-radius:6px;cursor:pointer;display:flex;gap:8px;align-items:baseline}
 .dd li:hover,.dd li.on{background:var(--bg)}
@@ -817,6 +821,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <div class="chips" id="cats-find"></div>
       <div class="field"><label for="near">Sort by drive time from</label>
         <input id="near" type="text" autocomplete="off" placeholder="A town, for example Anglet"></div>
+      <button type="button" class="linkbtn" id="sug-open" hidden>+ Suggest a spot that is missing</button>
       <div class="row-between"><span class="count" id="find-count"></span><span class="count" id="find-mode"></span></div>
       <ul class="list" id="list"></ul>
     </section>
@@ -864,6 +869,28 @@ svg.leaflet-image-layer.leaflet-interactive path {
       </details>
     </section>
 
+    <section class="view" id="view-suggest" hidden>
+      <button type="button" class="back" id="sug-back">&larr; Back to the list</button>
+      <h2 class="spot-name">Suggest a spot</h2>
+      <p class="hint">Tap the map where the spot is, or paste a Google Maps link. It shows in the app once it is approved.</p>
+      <div class="field"><label for="sug-name">Spot name</label>
+        <input id="sug-name" type="text" autocomplete="off" maxlength="120" placeholder="For example Bikepark Example"></div>
+      <div class="seg" id="sug-type" role="group" aria-label="Type of spot">
+        <button type="button" data-v="bikepark" aria-pressed="true">Bike park</button>
+        <button type="button" data-v="riding" aria-pressed="false">Dirt or trail</button>
+        <button type="button" data-v="skatepark" aria-pressed="false">Skatepark</button>
+      </div>
+      <div class="field"><label for="sug-link">Google Maps link, if you have one</label>
+        <input id="sug-link" type="url" autocomplete="off" maxlength="600" placeholder="Paste the link here"></div>
+      <p class="status" id="sug-loc"></p>
+      <div class="field"><label for="sug-note">Note</label>
+        <textarea id="sug-note" rows="3" maxlength="800" placeholder="What is there, when it is open, anything worth knowing"></textarea></div>
+      <div class="field"><label for="sug-by">Your name</label>
+        <input id="sug-by" type="text" autocomplete="off" maxlength="60" placeholder="So we know who sent it"></div>
+      <div class="actions"><button type="button" class="btn primary" id="sug-send">Send suggestion</button></div>
+      <p class="status" id="sug-status" role="status"></p>
+    </section>
+
     <section class="view" id="view-spot" hidden>
       <button type="button" class="back" id="back">&larr; Back to the list</button>
       <h2 class="spot-name" id="spot-name"></h2>
@@ -895,6 +922,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
    estimates driving times from straight-line distance. */
 const LIVE = true;
 const OSRM = 'https://router.project-osrm.org';
+/* Spot suggestions go to a Google Form. Its answers land in a Google Sheet, where the owner approves them. */
+const SUG_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSekqLSQNP2gDo0rLGrDhjGoeSXCnzWupuXIH9sulFF_XVo57Q/formResponse';
+const SUG_F = {name: 'entry.1557378261', type: 'entry.43240090', lat: 'entry.1955095707', lng: 'entry.1831910698', link: 'entry.332600269', note: 'entry.546975931', by: 'entry.1077610527'};
+const SUG_BY = 'bike-park-trip-planner.suggested-by';
 const KEY = 'bike-park-trip-planner.v1';
 const CATS = {
   bikepark: {label: 'Bike parks', one: 'Bike park', v: '--park'},
@@ -916,6 +947,7 @@ let map, spotLayer, routeLayer, endLayer, labelLayer, worldLayer, hlMarker;
 const mk = {};
 let trip = null, run = 0, liveTimer = 0, nearLive = new Map(), nearRun = 0, fitNext = false;
 let sampleFn = null, askAbort = null;
+let sug = null, sugPin = null;   /* sug is null, or the suggestion being written: {k, lat, lng} */
 const fetchCache = new Map();
 
 const $ = id => document.getElementById(id);
@@ -1218,10 +1250,11 @@ function initMap() {
   for (const s of SPOTS) {
     const m = L.circleMarker([s.lat, s.lng], {radius: 5});
     m.bindTooltip(s.n, {direction: 'top'});
-    m.on('click', () => openSpot(s.id, false));
+    m.on('click', () => { if (!sug) openSpot(s.id, false); });
     mk[s.id] = m;
   }
   hlMarker = L.circleMarker([0, 0], {radius: 13, weight: 3, fill: false, interactive: false});
+  map.on('click', e => { if (sug) sugSetLoc(e.latlng.lat, e.latlng.lng, true); });
   if (!LIVE) map.on('moveend', drawLabels);
   window.addEventListener('resize', () => map.invalidateSize());
   new MutationObserver(retheme).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
@@ -1290,8 +1323,8 @@ function paint() {
 /* ---------- views ---------- */
 function setStatus(t) { $('status').textContent = t; }
 function showView() {
-  const v = S.spot ? 'spot' : S.tab;
-  for (const n of ['find', 'plan', 'spot']) $('view-' + n).hidden = n !== v;
+  const v = sug ? 'suggest' : S.spot ? 'spot' : S.tab;
+  for (const n of ['find', 'plan', 'spot', 'suggest']) $('view-' + n).hidden = n !== v;
   $('tab-find').setAttribute('aria-selected', String(S.tab === 'find'));
   $('tab-plan').setAttribute('aria-selected', String(S.tab === 'plan'));
 }
@@ -1429,6 +1462,70 @@ function toggleStop(id) {
   changed(); if (S.spot) renderSpot();
 }
 
+/* ---------- suggest a spot ---------- */
+/* Reads a position out of a pasted Google Maps link or a plain "lat, lng". Short links hold none. */
+function coordsFrom(text) {
+  const t = String(text);
+  const m = t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || t.match(/[?&](?:q|ll|query|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i)
+    || t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || t.match(/^\s*(-?\d+\.\d+)\s*[,; ]\s*(-?\d+\.\d+)\s*$/);
+  if (!m) return null;
+  const lat = +m[1], lng = +m[2];
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? {lat, lng} : null;
+}
+function sugRender() {
+  if (!sug) return;
+  $('sug-type').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === sug.k)));
+  let t = 'Location not set yet. Tap the map where the spot is.';
+  if (sug.lat != null) {
+    t = 'Location set at ' + sug.lat.toFixed(5) + ', ' + sug.lng.toFixed(5) + '. Tap the map again to move it.';
+    let best = null, bd = 0.3;
+    for (const s of SPOTS) { const d = hav(sug, s); if (d < bd) { bd = d; best = s; } }
+    if (best) t += ' Check first, ' + best.n + ' is already in the app right there.';
+  } else if (/^https?:\/\//.test($('sug-link').value.trim())) t = 'Link added. If you can, also tap the map where the spot is.';
+  $('sug-loc').textContent = t;
+}
+function sugSetLoc(lat, lng, fromMap) {
+  if (!sug) return;
+  sug.lat = +lat.toFixed(6); sug.lng = +lng.toFixed(6);
+  if (!sugPin) sugPin = L.marker([lat, lng], {icon: L.divIcon({className: '', html: '<div class="pin"></div>', iconSize: [22, 22], iconAnchor: [11, 11]}), interactive: false, keyboard: false});
+  sugPin.setLatLng([sug.lat, sug.lng]).addTo(map);
+  if (!fromMap) map.setView([sug.lat, sug.lng], Math.max(map.getZoom(), LIVE ? 14 : 9));
+  sugRender();
+}
+function sugOpen() {
+  sug = {k: 'bikepark', lat: null, lng: null};
+  $('sug-status').textContent = ''; $('sug-send').disabled = false;
+  try { if (!$('sug-by').value) $('sug-by').value = localStorage.getItem(SUG_BY) || ''; } catch (e) { /* no saved name */ }
+  showView(); sugRender();
+}
+function sugClose() {
+  sug = null; if (sugPin) sugPin.remove();
+  showView(); paint();
+}
+async function sugSend() {
+  if (!sug) return;
+  const name = $('sug-name').value.trim(), link = $('sug-link').value.trim(), note = $('sug-note').value.trim(), by = $('sug-by').value.trim();
+  const st = t => { $('sug-status').textContent = t; };
+  if (name.length < 3) { st('Add the name of the spot first.'); $('sug-name').focus(); return; }
+  if (sug.lat == null && !/^https?:\/\/\S+$/.test(link)) { st('Tap the map where the spot is, or paste a Google Maps link.'); return; }
+  const f = new URLSearchParams();
+  f.set(SUG_F.name, name); f.set(SUG_F.type, CATS[sug.k].one);
+  f.set(SUG_F.lat, sug.lat == null ? '' : String(sug.lat)); f.set(SUG_F.lng, sug.lng == null ? '' : String(sug.lng));
+  f.set(SUG_F.link, link || 'https://www.google.com/maps?q=' + sug.lat + ',' + sug.lng);
+  f.set(SUG_F.note, note); f.set(SUG_F.by, by);
+  $('sug-send').disabled = true; st('Sending…');
+  try {
+    /* Google Forms sends no CORS headers, so the answer cannot be read. A network error still throws. */
+    await fetch(SUG_URL, {method: 'POST', mode: 'no-cors', body: f});
+    try { if (by) localStorage.setItem(SUG_BY, by); } catch (e) { /* name not kept */ }
+    $('sug-name').value = ''; $('sug-link').value = ''; $('sug-note').value = '';
+    sug.lat = sug.lng = null; if (sugPin) sugPin.remove(); sugRender();
+    st('Sent. Thank you. It shows in the app once it is approved. You can send another one.');
+  } catch (e) {
+    st('It did not send. Check your connection and press Send again.');
+  } finally { $('sug-send').disabled = false; }
+}
+
 /* ---------- ask Claude (only where the page is given that ability) ---------- */
 function resetAsk() {
   if (askAbort) askAbort.abort();
@@ -1513,14 +1610,18 @@ async function start(hot) {
   const syncFrom = placeInput('from', () => S.from, p => { S.from = p; fitNext = true; changed(); });
   const syncTo = placeInput('to', () => S.to, p => { S.to = p; fitNext = true; changed(); });
   syncInputs = () => { syncNear(); syncFrom(); syncTo(); $('q').value = S.q; $('limit').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === S.limit))); };
-  $('tab-find').onclick = () => { S.tab = 'find'; S.spot = null; showView(); paint(); save(); };
-  $('tab-plan').onclick = () => { S.tab = 'plan'; S.spot = null; showView(); paint(); save(); };
+  $('tab-find').onclick = () => { S.tab = 'find'; S.spot = null; if (sug) sugClose(); showView(); paint(); save(); };
+  $('tab-plan').onclick = () => { S.tab = 'plan'; S.spot = null; if (sug) sugClose(); showView(); paint(); save(); };
   $('q').addEventListener('input', () => { S.q = $('q').value; renderFind(); paint(); save(); });
   $('limit').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.limit = +b.dataset.v; syncInputs(); changed(); });
   $('swap').onclick = () => { [S.from, S.to] = [S.to, S.from]; syncInputs(); changed(); };
   $('clear-stops').onclick = () => { S.stops = []; changed(); };
   $('back').onclick = () => { S.spot = null; showView(); paint(); save(); };
   $('ask').onclick = ask;
+  $('sug-open').hidden = !LIVE;
+  $('sug-open').onclick = sugOpen; $('sug-back').onclick = sugClose; $('sug-send').onclick = sugSend;
+  $('sug-type').addEventListener('click', e => { const b = e.target.closest('button'); if (b && sug) { sug.k = b.dataset.v; sugRender(); } });
+  $('sug-link').addEventListener('input', () => { const c = coordsFrom($('sug-link').value); if (c && sug) sugSetLoc(c.lat, c.lng, false); else sugRender(); });
   $('gbtn').onclick = googlePass;
   $('gsave').onclick = () => { const v = $('gkey').value.trim(); if (v) { try { localStorage.setItem(GKEY, v); } catch (e) { /* not saved */ } $('gkey').value = ''; } updateG(); };
   $('gclear').onclick = () => { try { localStorage.removeItem(GKEY); } catch (e) { /* nothing to remove */ } updateG(); };
