@@ -1362,9 +1362,9 @@ function renderPlan() {
     h('span', {class: 'pill ' + (d.min <= 20 ? 'good' : d.min <= 60 ? 'warn' : ''), title: 'Extra driving: ' + fmtKm(d.km), text: d.live ? '+' + fmtMin(d.min) + (d.g ? ' live' : '') : '≈ +' + fmtMin(Math.max(5, Math.round(d.min / 5) * 5))}),
     h('button', {type: 'button', class: 'add', title: 'Add as a stop', 'aria-label': 'Add ' + s.n + ' as a stop', onclick: e => { e.stopPropagation(); toggleStop(s.id); }}, '+')])));
   $('plan-hint').textContent = (rows.length ? '' : 'No spot within this limit. Try a higher one. ')
-    + (LIVE ? 'Times come from OpenStreetMap road routing without traffic. ≈ marks an estimate that is not confirmed yet. '
+    + (LIVE ? (trip && trip.google ? 'The drive and the spots marked live use Google times with traffic. Other spots use OpenStreetMap road routing without traffic. ' : 'Times come from OpenStreetMap road routing without traffic. ≈ marks an estimate that is not confirmed yet. ')
       : 'This is a rough guess from straight-line distance. On 5 test routes, half of the extra-time figures were off by more than 25 min, because roads do not follow the straight line. Use it to shortlist. ')
-    + 'Open the route in Google Maps for the time with traffic.' + (mid.length > 9 ? ' Google Maps takes 9 stops at most in one link.' : '');
+    + (LIVE && trip && trip.google ? '' : 'Open the route in Google Maps for the time with traffic.') + (mid.length > 9 ? ' Google Maps takes 9 stops at most in one link.' : '');
 }
 function linkify(text) {
   return String(text).split(/(https:\/\/[^\s]+)/g).map(part => /^https:\/\//.test(part)
