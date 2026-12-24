@@ -15,6 +15,7 @@
   --accent:#1d4fd7; --accent-ink:#ffffff;
   --land:#e6e8df; --sea:#cbd9e2; --border:#b7bdb1;
   --park:#1a8f52; --dirt:#c26a12; --skate:#7a4fe0;
+  --g-bl:#15803d; --g-bn:#0891b2; --g-dj:#ea580c; --g-di:#b91c1c; --g-pt:#334155; --g-so:#7c3aed; --g-si:#db2777;
   --good:#17804a; --warn:#a8650a;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"Barlow","Helvetica Neue",Arial,system-ui,sans-serif;
@@ -25,12 +26,14 @@
   --accent:#8fb0ff; --accent-ink:#0d1730;
   --land:#253032; --sea:#10171a; --border:#3d4b4d;
   --park:#4ad08a; --dirt:#f0a04b; --skate:#b094ff;
+  --g-bl:#4ade80; --g-bn:#22d3ee; --g-dj:#fb923c; --g-di:#f87171; --g-pt:#e2e8f0; --g-so:#a78bfa; --g-si:#f472b6;
   --good:#4ad08a; --warn:#f0b45a; color-scheme:dark;}}
 :root[data-theme="dark"]{
   --bg:#141a1b; --surface:#1c2426; --ink:#e8eeeb; --muted:#9ba9a4; --line:#2e393b;
   --accent:#8fb0ff; --accent-ink:#0d1730;
   --land:#253032; --sea:#10171a; --border:#3d4b4d;
   --park:#4ad08a; --dirt:#f0a04b; --skate:#b094ff;
+  --g-bl:#4ade80; --g-bn:#22d3ee; --g-dj:#fb923c; --g-di:#f87171; --g-pt:#e2e8f0; --g-so:#a78bfa; --g-si:#f472b6;
   --good:#4ad08a; --warn:#f0b45a; color-scheme:dark;}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box}
@@ -80,7 +83,13 @@ a{color:var(--accent)}
 .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 11px;cursor:pointer;font-size:14px}
 .chip[aria-pressed="false"]{opacity:.5}
 .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--muted)}
-.k-bikepark{background:var(--park)}.k-riding{background:var(--dirt)}.k-skatepark{background:var(--skate)}
+.g-bl{background:var(--g-bl)}.g-bn{background:var(--g-bn)}.g-dj{background:var(--g-dj)}.g-di{background:var(--g-di)}.g-pt{background:var(--g-pt)}.g-so{background:var(--g-so)}.g-si{background:var(--g-si)}
+.chips{gap:6px 12px}
+.cgroup{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.glabel{border:0;background:none;padding:2px 0;cursor:pointer;font:600 12px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.glabel:hover{color:var(--ink)}
+.chip{padding:5px 10px}
+.ghint{flex-basis:100%;margin:0;color:var(--muted);font-size:12px}
 .row-between{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .count{color:var(--muted);font-size:13px}
 .limit{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -927,11 +936,23 @@ const SUG_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSekqLSQNP2gDo0rLGrDhjG
 const SUG_F = {name: 'entry.1557378261', type: 'entry.43240090', lat: 'entry.1955095707', lng: 'entry.1831910698', link: 'entry.332600269', note: 'entry.546975931', by: 'entry.1077610527'};
 const SUG_BY = 'bike-park-trip-planner.suggested-by';
 const KEY = 'bike-park-trip-planner.v1';
-const CATS = {
-  bikepark: {label: 'Bike parks', one: 'Bike park', v: '--park'},
-  riding: {label: 'Dirt and trails', one: 'Dirt or trail spot', v: '--dirt'},
-  skatepark: {label: 'Skateparks', one: 'Skatepark', v: '--skate'}
+/* Riding groups. A spot lists 1 to 3 of them in s.g, the main one first. */
+const GROUPS = {
+  bl: {main: 'Big bike', label: 'Lift or shuttle', one: 'Big bike, lift', v: '--g-bl'},
+  bn: {main: 'Big bike', label: 'No lift', one: 'Big bike, no lift', v: '--g-bn'},
+  dj: {main: 'Dirt jumper', label: 'Outdoor', one: 'Dirt jumps', v: '--g-dj'},
+  di: {main: 'Dirt jumper', label: 'Indoor', one: 'Indoor bike park', v: '--g-di'},
+  pt: {main: 'Pump track', label: 'Pump tracks', one: 'Pump track', v: '--g-pt'},
+  so: {main: 'Skatepark', label: 'Outdoor', one: 'Skatepark', v: '--g-so'},
+  si: {main: 'Skatepark', label: 'Indoor', one: 'Indoor skatepark', v: '--g-si'}
 };
+const GKEYS = Object.keys(GROUPS);
+const SUG_TYPES = {bikepark: 'Bike park', riding: 'Dirt or trail spot', skatepark: 'Skatepark'};
+/* True when the spot is in a group that is switched on. */
+const vis = s => s.g.some(c => S.cats.includes(c));
+/* The spot's groups that are switched on, main first. Falls back to all its groups. */
+const shown = s => { const a = s.g.filter(c => S.cats.includes(c)); return a.length ? a : s.g; };
+const gtext = s => s.g.map((c, i) => i ? GROUPS[c].one.toLowerCase() : GROUPS[c].one).join(' + ');
 const CC = {AD:'Andorra',AL:'Albania',AT:'Austria',BA:'Bosnia',BE:'Belgium',BG:'Bulgaria',BY:'Belarus',CH:'Switzerland',CY:'Cyprus',CZ:'Czechia',DE:'Germany',DK:'Denmark',EE:'Estonia',ES:'Spain',FI:'Finland',FR:'France',GB:'United Kingdom',GR:'Greece',HR:'Croatia',HU:'Hungary',IE:'Ireland',IS:'Iceland',IT:'Italy',LI:'Liechtenstein',LT:'Lithuania',LU:'Luxembourg',LV:'Latvia',MC:'Monaco',MD:'Moldova',ME:'Montenegro',MK:'North Macedonia',MT:'Malta',NL:'Netherlands',NO:'Norway',PL:'Poland',PT:'Portugal',RO:'Romania',RS:'Serbia',SE:'Sweden',SI:'Slovenia',SK:'Slovakia',SM:'San Marino',UA:'Ukraine',XK:'Kosovo',TR:'Turkey',MA:'Morocco',US:'USA',CA:'Canada'};
 
 /* Local or other common names for towns that the place list holds under another name. Typed name, then listed name. */
@@ -941,7 +962,7 @@ const ALIAS = {wien:'vienna',becs:'vienna',munchen:'munich',cologne:'koln',nurem
 const K_MIN = [[5,2.1],[17,1.84],[40,1.37],[100,1.16],[250,0.92],[650,0.835],[2000,0.84]];
 const K_KM = [[5,1.55],[17,1.59],[40,1.48],[100,1.41],[250,1.35],[650,1.31],[2000,1.31]];
 
-const S = {tab: 'find', q: '', cats: Object.keys(CATS), near: null, from: null, to: null, limit: 60, stops: [], spot: null};
+const S = {tab: 'find', q: '', cats: GKEYS.slice(), near: null, from: null, to: null, limit: 60, stops: [], spot: null};
 let SPOTS = [], byId = {}, CITIES = [], cityNorm = null;
 let map, spotLayer, routeLayer, endLayer, labelLayer, worldLayer, hlMarker;
 const mk = {};
@@ -1063,7 +1084,7 @@ async function liveTrip(my) {
   /* Every spot gets a real measurement. Filtering by distance to the route line was tested and dropped:
      it lost spots that sit on an alternative road of almost the same length. Closest guesses go first. */
   const size = Math.max(10, 100 - pts.length);
-  const cand = SPOTS.filter(s => !S.stops.includes(s.id) && S.cats.includes(s.k))
+  const cand = SPOTS.filter(s => !S.stops.includes(s.id) && vis(s))
     .sort((a, b) => t.detour.get(a.id).min - t.detour.get(b.id).min);
   const src = pts.map((_, i) => i);
   for (let off = 0; off < cand.length; off += size) {
@@ -1116,7 +1137,7 @@ async function gMatrix(origins, dests) {
 async function googlePass() {
   if (!trip || !trip.live) { setStatus('Wait until the driving times have loaded, then press again.'); return; }
   const my = run, t = trip;
-  const short = SPOTS.filter(s => S.cats.includes(s.k) && !S.stops.includes(s.id)).map(s => [s, t.detour.get(s.id)])
+  const short = SPOTS.filter(s => vis(s) && !S.stops.includes(s.id)).map(s => [s, t.detour.get(s.id)])
     .filter(([, d]) => d && d.live && d.min != null && d.seg != null && (!S.limit || d.min <= S.limit)).sort((a, b) => a[1].min - b[1].min).slice(0, G_SPOTS);
   const need = short.length * 2 + (t.pts.length - 1) + 1;
   if (gUse(0) + need > G_STOP) { setStatus('Stopped before Google. This month this device used ' + gUse(0) + ' elements and the app stops at ' + G_STOP + ' to keep it free.'); return; }
@@ -1156,7 +1177,7 @@ function readHash() {
   catch (e) { return null; }
 }
 async function liveNear(my) {
-  const list = SPOTS.filter(s => S.cats.includes(s.k)).sort((a, b) => hav(S.near, a) - hav(S.near, b)).slice(0, 98);
+  const list = SPOTS.filter(vis).sort((a, b) => hav(S.near, a) - hav(S.near, b)).slice(0, 98);
   const j = await osrmTable([S.near, ...list], [0], list.map((_, i) => i + 1));
   if (my !== nearRun) return;
   list.forEach((s, i) => { if (j.durations[0][i] != null) nearLive.set(s.id, {min: j.durations[0][i] / 60, km: j.distances[0][i] / 1000}); });
@@ -1184,7 +1205,7 @@ function findPlaces(q) {
     }
   }
   const sp = SPOTS.filter(s => s._n.includes(n)).sort((a, b) => (a._n.startsWith(n) ? 0 : 1) - (b._n.startsWith(n) ? 0 : 1)).slice(0, 4);
-  for (const s of sp) out.push({label: s.n, sub: CATS[s.k].one, lat: s.lat, lng: s.lng});
+  for (const s of sp) out.push({label: s.n, sub: GROUPS[s.g[0]].one, lat: s.lat, lng: s.lng});
   return out;
 }
 async function photon(q) {
@@ -1285,7 +1306,7 @@ function drawLabels() {
   }
 }
 function spotVisible(s) {
-  if (!S.cats.includes(s.k)) return false;
+  if (!vis(s)) return false;
   if (S.tab === 'find' && S.q) return s._s.includes(norm(S.q));
   return true;
 }
@@ -1296,8 +1317,9 @@ function paint() {
   for (const s of SPOTS) {
     const m = mk[s.id], isStop = S.stops.includes(s.id);
     if (!spotVisible(s) && !isStop && S.spot !== s.id) { spotLayer.removeLayer(m); continue; }
-    const col = css(CATS[s.k].v);
-    let style = {radius: s.k === 'bikepark' ? 6 : 5, color: surface, weight: 1, fillColor: col, fillOpacity: 1, opacity: 1};
+    const act = shown(s), col = css(GROUPS[act[0]].v);
+    /* A ring in the colour of the second group marks a spot that is in 2 groups. */
+    let style = {radius: act[0] === 'bl' ? 6 : 5, color: act[1] ? css(GROUPS[act[1]].v) : surface, weight: act[1] ? 2.5 : 1, fillColor: col, fillOpacity: 1, opacity: 1};
     if (planning && !isStop) {
       const d = trip.detour.get(s.id);
       if (!d || d.min == null || (S.limit && d.min > S.limit)) style = {radius: 3, color: col, weight: 0, fillColor: col, fillOpacity: .35, opacity: .35};
@@ -1329,21 +1351,30 @@ function showView() {
   $('tab-plan').setAttribute('aria-selected', String(S.tab === 'plan'));
 }
 function renderCats() {
+  const mains = [...new Set(GKEYS.map(k => GROUPS[k].main))];
+  const flip = keys => {
+    const allOn = keys.every(k => S.cats.includes(k));
+    S.cats = allOn ? S.cats.filter(k => !keys.includes(k)) : [...new Set(S.cats.concat(keys))];
+    if (!S.cats.length) S.cats = GKEYS.slice();
+    renderCats(); renderFind(); changed();
+  };
   for (const host of ['cats-find', 'cats-plan']) {
-    $(host).replaceChildren(...Object.keys(CATS).map(k => h('button', {type: 'button', class: 'chip', 'aria-pressed': String(S.cats.includes(k)), onclick: () => {
-      S.cats = S.cats.includes(k) ? S.cats.filter(x => x !== k) : S.cats.concat(k);
-      if (!S.cats.length) S.cats = Object.keys(CATS);
-      renderCats(); renderFind(); changed();
-    }}, h('span', {class: 'dot k-' + k}), CATS[k].label + ' ' + SPOTS.filter(s => s.k === k).length)));
+    $(host).replaceChildren(...mains.map(m => {
+      const keys = GKEYS.filter(k => GROUPS[k].main === m);
+      const chips = keys.map(k => h('button', {type: 'button', class: 'chip', 'aria-pressed': String(S.cats.includes(k)), title: GROUPS[k].one, onclick: () => flip([k])},
+        h('span', {class: 'dot g-' + k}), GROUPS[k].label + ' ' + SPOTS.filter(s => s.g.includes(k)).length));
+      if (keys.length === 1) return h('div', {class: 'cgroup'}, ...chips);
+      return h('div', {class: 'cgroup'}, h('button', {type: 'button', class: 'glabel', title: 'Switch all of ' + m + ' on or off', onclick: () => flip(keys)}, m), ...chips);
+    }), h('p', {class: 'ghint', text: 'A ring in a second colour means the spot is in 2 groups.'}));
   }
 }
 function spotRow(s, right) {
-  return h('li', {onclick: () => openSpot(s.id, true)}, h('span', {class: 'dot k-' + s.k}),
-    h('div', {class: 'txt'}, h('div', {class: 'nm', text: s.n}), h('div', {class: 'sub', text: CATS[s.k].one + ' · ' + s.cn})), right);
+  return h('li', {onclick: () => openSpot(s.id, true)}, h('span', {class: 'dot g-' + shown(s)[0]}),
+    h('div', {class: 'txt'}, h('div', {class: 'nm', text: s.n}), h('div', {class: 'sub', text: gtext(s) + ' · ' + s.cn})), right);
 }
 function findRows() {
   const n = norm(S.q);
-  const rows = SPOTS.filter(s => S.cats.includes(s.k) && (!n || s._s.includes(n)));
+  const rows = SPOTS.filter(s => vis(s) && (!n || s._s.includes(n)));
   if (S.near) {
     const d = new Map(rows.map(s => [s.id, nearLive.get(s.id) || Object.assign({est: true}, est(S.near, s))]));
     rows.sort((a, b) => d.get(a.id).min - d.get(b.id).min);
@@ -1384,10 +1415,10 @@ function renderPlan() {
   updateG();
   $('stops-h').hidden = !mid.length; $('clear-stops').hidden = !mid.length;
   $('stops').replaceChildren(...mid.map((s, i) => h('li', {onclick: () => openSpot(s.id, true)}, h('span', {class: 'ord', text: String(i + 1)}),
-    h('div', {class: 'txt'}, h('div', {class: 'nm', text: s.n}), h('div', {class: 'sub', text: CATS[s.k].one + ' · ' + s.cn + ' · ' + fmtMin(trip.legs[i].min) + ' from ' + (i ? 'stop ' + i : 'the start')})),
+    h('div', {class: 'txt'}, h('div', {class: 'nm', text: s.n}), h('div', {class: 'sub', text: gtext(s) + ' · ' + s.cn + ' · ' + fmtMin(trip.legs[i].min) + ' from ' + (i ? 'stop ' + i : 'the start')})),
     h('button', {type: 'button', class: 'add', title: 'Remove this stop', 'aria-label': 'Remove ' + s.n, onclick: e => { e.stopPropagation(); toggleStop(s.id); }}, '×'))));
   const g = $('gmaps'); g.hidden = false; g.href = gmapsUrl();
-  const rows = SPOTS.filter(s => S.cats.includes(s.k) && !S.stops.includes(s.id)).map(s => [s, trip.detour.get(s.id)])
+  const rows = SPOTS.filter(s => vis(s) && !S.stops.includes(s.id)).map(s => [s, trip.detour.get(s.id)])
     .filter(([, d]) => d && d.min != null && (!S.limit || d.min <= S.limit)).sort((a, b) => a[1].min - b[1].min);
   $('onway-h').hidden = false;
   $('onway-h').textContent = 'Spots on the way (' + rows.length + ')';
@@ -1406,7 +1437,7 @@ function linkify(text) {
 function renderSpot() {
   const s = byId[S.spot]; if (!s) return;
   $('spot-name').textContent = s.n;
-  $('spot-meta').replaceChildren(h('span', {class: 'dot k-' + s.k}), CATS[s.k].one + ' · ' + s.cn);
+  $('spot-meta').replaceChildren(h('span', {class: 'dot g-' + s.g[0]}), gtext(s) + ' · ' + s.cn);
   const isStop = S.stops.includes(s.id), d = trip && trip.detour.get(s.id);
   $('spot-detour').textContent = !trip ? '' : isStop ? 'This is a stop on your drive.'
     : d && d.min != null ? (d.live ? 'Adds ' + fmtMin(d.min) + ' and ' + fmtKm(d.km) + ' to your drive.' : 'Adds roughly ' + fmtMin(Math.max(5, Math.round(d.min / 5) * 5)) + ' to your drive. This is a rough guess.') : 'No road route from your drive.';
@@ -1520,7 +1551,7 @@ async function sugSend() {
   if (name.length < 3) { st('Add the name of the spot first.'); $('sug-name').focus(); return; }
   if (sug.lat == null && !/^https?:\/\/\S+$/.test(link)) { st('Tap the map where the spot is, or paste a Google Maps link.'); return; }
   const f = new URLSearchParams();
-  f.set(SUG_F.name, name); f.set(SUG_F.type, CATS[sug.k].one);
+  f.set(SUG_F.name, name); f.set(SUG_F.type, SUG_TYPES[sug.k]);
   f.set(SUG_F.lat, sug.lat == null ? '' : String(sug.lat)); f.set(SUG_F.lng, sug.lng == null ? '' : String(sug.lng));
   f.set(SUG_F.link, link || 'https://www.google.com/maps?q=' + sug.lat + ',' + sug.lng);
   f.set(SUG_F.note, note); f.set(SUG_F.by, by);
@@ -1543,7 +1574,7 @@ function resetAsk() {
   $('answer').textContent = ''; $('sources').replaceChildren(); $('ask-status').textContent = '';
   $('ask-actions').hidden = !sampleFn; $('ask').disabled = false;
   const s = byId[S.spot];
-  if (s) $('ask').textContent = s.k === 'bikepark' ? 'Check opening times and lift price now' : 'Check access and opening times now';
+  if (s) $('ask').textContent = s.g.includes('bl') ? 'Check opening times and lift price now' : 'Check access and opening times now';
 }
 async function ask() {
   const s = byId[S.spot]; if (!s || !sampleFn) return;
@@ -1553,9 +1584,9 @@ async function ask() {
   let search = false;
   try { search = !!(await sampleFn.limits()).webSearch; } catch (e) { /* answer without search */ }
   const today = new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'});
-  const prompt = 'Today is ' + today + '. Place: "' + s.n + '" (' + CATS[s.k].one.toLowerCase() + '), ' + s.cn + ', coordinates ' + s.lat + ', ' + s.lng + '.\n'
+  const prompt = 'Today is ' + today + '. Place: "' + s.n + '" (' + gtext(s).toLowerCase() + '), ' + s.cn + ', coordinates ' + s.lat + ', ' + s.lng + '.\n'
     + 'Find current facts for a mountain bike and BMX rider planning a visit. Answer in plain text, at most 8 short lines, no markdown, metric units.\n'
-    + (s.k === 'bikepark'
+    + (s.g.includes('bl')
       ? '1. Open today or closed. Season dates, and say which year they are for.\n2. Daily lift hours.\n3. Price of an adult day lift ticket, with currency and year.\n'
       : '1. Is it open to the public today. Any access rule, membership or closure.\n2. Opening hours if it has them.\n3. Entry fee if there is one.\n')
     + '4. Weather there for the next 3 days.\n5. Any warning a rider should know.\nIf you cannot find a fact, write "not found" for it. Do not guess.';
@@ -1580,7 +1611,7 @@ function restore(extra) {
   const place = p => p && typeof p.label === 'string' && isFinite(p.lat) && isFinite(p.lng) ? {label: p.label, lat: +p.lat, lng: +p.lng} : null;
   if (d.tab === 'plan' || d.tab === 'find') S.tab = d.tab;
   if (typeof d.q === 'string') S.q = d.q;
-  if (Array.isArray(d.cats)) { const c = d.cats.filter(k => CATS[k]); if (c.length) S.cats = c; }
+  if (Array.isArray(d.cats)) { const c = d.cats.filter(k => GROUPS[k]); if (c.length) S.cats = c; }
   S.near = place(d.near); S.from = place(d.from); S.to = place(d.to);
   if ([0, 30, 60, 120].includes(d.limit)) S.limit = d.limit;
   if (Array.isArray(d.stops)) S.stops = d.stops.filter(id => byId[id]);
@@ -1614,7 +1645,7 @@ async function loadData(name) {
 async function start(hot) {
   try { SPOTS = await loadData('spots'); }
   catch (e) { $('find-count').textContent = 'The spot list did not load. Reload the page. (' + e.message + ')'; return; }
-  for (const s of SPOTS) { s.lat = s.la; s.lng = s.lo; s._n = norm(s.n); s._s = norm(s.n + ' ' + s.cn + ' ' + CATS[s.k].label + ' ' + (s.note || '')); byId[s.id] = s; }
+  for (const s of SPOTS) { s.lat = s.la; s.lng = s.lo; s._n = norm(s.n); if (!Array.isArray(s.g) || !s.g.length || !s.g.every(c => GROUPS[c])) s.g = [s.k === 'skatepark' ? 'so' : s.k === 'bikepark' ? 'bl' : 'dj']; s._s = norm(s.n + ' ' + s.cn + ' ' + s.g.map(c => GROUPS[c].main + ' ' + GROUPS[c].one).join(' ') + ' ' + (s.note || '')); byId[s.id] = s; }
   restore(Object.assign({}, hot || {}, (LIVE && readHash()) || {}));
   initMap();
   const syncNear = placeInput('near', () => S.near, p => { S.near = p; nearChanged(); });
@@ -1649,7 +1680,7 @@ async function start(hot) {
     if (s) { sampleFn = s; if (S.spot) resetAsk(); }
   } catch (e) { /* the button stays hidden */ }
 }
-addEventListener('claude:export', e => e.detail.setRows('#list', findRows().map(([s]) => ({Spot: s.n, Type: CATS[s.k].one, Country: s.cn, Note: s.note || '', 'Google Maps': s.u}))));
+addEventListener('claude:export', e => e.detail.setRows('#list', findRows().map(([s]) => ({Spot: s.n, Type: gtext(s), Country: s.cn, Note: s.note || '', 'Google Maps': s.u}))));
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => S);
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
