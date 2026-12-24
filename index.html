@@ -15,7 +15,7 @@
   --accent:#1d4fd7; --accent-ink:#ffffff;
   --land:#e6e8df; --sea:#cbd9e2; --border:#b7bdb1;
   --park:#1a8f52; --dirt:#c26a12; --skate:#7a4fe0;
-  --g-bl:#15803d; --g-bn:#0891b2; --g-dj:#ea580c; --g-di:#b91c1c; --g-pt:#334155; --g-so:#7c3aed; --g-si:#db2777;
+  --g-bl:#15803d; --g-bn:#0891b2; --g-dj:#ea580c; --g-di:#b91c1c; --g-pt:#334155; --g-bx:#2563eb; --g-so:#7c3aed; --g-si:#db2777;
   --good:#17804a; --warn:#a8650a;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"Barlow","Helvetica Neue",Arial,system-ui,sans-serif;
@@ -26,14 +26,14 @@
   --accent:#8fb0ff; --accent-ink:#0d1730;
   --land:#253032; --sea:#10171a; --border:#3d4b4d;
   --park:#4ad08a; --dirt:#f0a04b; --skate:#b094ff;
-  --g-bl:#4ade80; --g-bn:#22d3ee; --g-dj:#fb923c; --g-di:#f87171; --g-pt:#e2e8f0; --g-so:#a78bfa; --g-si:#f472b6;
+  --g-bl:#4ade80; --g-bn:#22d3ee; --g-dj:#fb923c; --g-di:#f87171; --g-pt:#e2e8f0; --g-bx:#60a5fa; --g-so:#a78bfa; --g-si:#f472b6;
   --good:#4ad08a; --warn:#f0b45a; color-scheme:dark;}}
 :root[data-theme="dark"]{
   --bg:#141a1b; --surface:#1c2426; --ink:#e8eeeb; --muted:#9ba9a4; --line:#2e393b;
   --accent:#8fb0ff; --accent-ink:#0d1730;
   --land:#253032; --sea:#10171a; --border:#3d4b4d;
   --park:#4ad08a; --dirt:#f0a04b; --skate:#b094ff;
-  --g-bl:#4ade80; --g-bn:#22d3ee; --g-dj:#fb923c; --g-di:#f87171; --g-pt:#e2e8f0; --g-so:#a78bfa; --g-si:#f472b6;
+  --g-bl:#4ade80; --g-bn:#22d3ee; --g-dj:#fb923c; --g-di:#f87171; --g-pt:#e2e8f0; --g-bx:#60a5fa; --g-so:#a78bfa; --g-si:#f472b6;
   --good:#4ad08a; --warn:#f0b45a; color-scheme:dark;}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box}
@@ -83,7 +83,7 @@ a{color:var(--accent)}
 .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 11px;cursor:pointer;font-size:14px}
 .chip[aria-pressed="false"]{opacity:.5}
 .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--muted)}
-.g-bl{background:var(--g-bl)}.g-bn{background:var(--g-bn)}.g-dj{background:var(--g-dj)}.g-di{background:var(--g-di)}.g-pt{background:var(--g-pt)}.g-so{background:var(--g-so)}.g-si{background:var(--g-si)}
+.g-bl{background:var(--g-bl)}.g-bn{background:var(--g-bn)}.g-dj{background:var(--g-dj)}.g-di{background:var(--g-di)}.g-pt{background:var(--g-pt)}.g-bx{background:var(--g-bx)}.g-so{background:var(--g-so)}.g-si{background:var(--g-si)}
 .chips{gap:6px 12px}
 .cgroup{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .glabel{border:0;background:none;padding:2px 0;cursor:pointer;font:600 12px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -943,6 +943,7 @@ const GROUPS = {
   dj: {main: 'Dirt jumper', label: 'Outdoor', one: 'Dirt jumps', v: '--g-dj'},
   di: {main: 'Dirt jumper', label: 'Indoor', one: 'Indoor bike park', v: '--g-di'},
   pt: {main: 'Pump track', label: 'Pump tracks', one: 'Pump track', v: '--g-pt'},
+  bx: {main: 'BMX race', label: 'BMX race tracks', one: 'BMX race track', v: '--g-bx'},
   so: {main: 'Skatepark', label: 'Outdoor', one: 'Skatepark', v: '--g-so'},
   si: {main: 'Skatepark', label: 'Indoor', one: 'Indoor skatepark', v: '--g-si'}
 };
